@@ -1,5 +1,5 @@
 [versions]
-paper = "26.3.build.19-alpha"
+paper = "26.3.build.257-stable"
 paperApiTest = "26.2.build.124-stable"
 junit = "6.0.3"
 # 5.18+ bundles Byte Buddy 1.17, the first to support Java 25 bytecode
