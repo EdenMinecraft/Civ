@@ -13,7 +13,6 @@ import org.bukkit.entity.Player;
 import vg.civcraft.mc.civmodcore.ui.CivText;
 import vg.civcraft.mc.civmodcore.ui.CivUI;
 import vg.civcraft.mc.civmodcore.ui.Kind;
-import vg.civcraft.mc.namelayer.GroupManager;
 import vg.civcraft.mc.namelayer.NameLayerAPI;
 import vg.civcraft.mc.namelayer.NameLayerPlugin;
 import vg.civcraft.mc.namelayer.RunnableOnGroup;
@@ -29,13 +28,6 @@ public class CreateGroup extends BaseCommandMiddle {
     public void execute(Player sender, String groupName, @Optional String userPassword) {
         Player p = (Player) sender;
         String name = groupName;
-        int currentGroupCount = gm.countGroups(p.getUniqueId());
-
-        if (NameLayerPlugin.getInstance().getGroupLimit() < currentGroupCount + 1 && !(p.isOp() || p.hasPermission("namelayer.admin"))) {
-            CivUI.error(p, "You're at the limit of ", CivText.value(String.valueOf(NameLayerPlugin.getInstance().getGroupLimit())),
-                " groups. Delete one before making another");
-            return;
-        }
 
         //enforce regulations on the name
         if (name.length() > 32) {
@@ -63,18 +55,29 @@ public class CreateGroup extends BaseCommandMiddle {
             return;
         }
 
-        if (GroupManager.getGroup(name) != null) {
-            CivUI.error(p, NLText.group(name), " is already taken. Try another name");
-            return;
-        }
-        String password = "";
-        if (userPassword != null) {
-            password = userPassword;
-        } else {
-            password = null;
-        }
+        final String password = userPassword;
         final UUID uuid = NameLayerAPI.getUUID(p.getName());
-        Group g = new Group(name, uuid, false, password, -1, System.currentTimeMillis(), "GRAY");
+        // Limit and name checks query the database so they run async
+        gm.prepareGroupCreationAsync(name, uuid, password, check -> {
+            Player player = Bukkit.getPlayer(p.getUniqueId());
+            if (player == null) {
+                return;
+            }
+            int limit = NameLayerPlugin.getInstance().getGroupLimit();
+            if (limit < check.ownedGroups() + 1 && !(player.isOp() || player.hasPermission("namelayer.admin"))) {
+                CivUI.error(player, "You're at the limit of ", CivText.value(String.valueOf(limit)),
+                    " groups. Delete one before making another");
+                return;
+            }
+            if (check.nameTaken()) {
+                CivUI.error(player, NLText.group(name), " is already taken. Try another name");
+                return;
+            }
+            createGroup(check.group(), uuid, check.ownedGroups() + 1);
+        });
+    }
+
+    private void createGroup(Group g, UUID uuid, int ownedAfterCreate) {
         gm.createGroupAsync(g, new RunnableOnGroup() {
             @Override
             public void run() {
@@ -90,15 +93,16 @@ public class CreateGroup extends BaseCommandMiddle {
                         .hover(CivText.info("Invite people with /nlip " + g.getName() + " <player>"))
                         .to(p)
                         .send();
+                    int limit = NameLayerPlugin.getInstance().getGroupLimit();
+                    if (limit == ownedAfterCreate) {
+                        CivUI.warn(p, "That's your last group - you've reached the limit of ",
+                            CivText.value(String.valueOf(limit)));
+                    }
                 } else {
                     NameLayerPlugin.getInstance().getLogger().log(Level.INFO, "Group {0} creation complete resulting in group id: {1}",
                         new Object[]{g.getName(), g.getGroupId()});
                 }
             }
         }, false);
-        if (NameLayerPlugin.getInstance().getGroupLimit() == (currentGroupCount + 1)) {
-            CivUI.warn(p, "That's your last group - you've reached the limit of ",
-                CivText.value(String.valueOf(NameLayerPlugin.getInstance().getGroupLimit())));
-        }
     }
 }

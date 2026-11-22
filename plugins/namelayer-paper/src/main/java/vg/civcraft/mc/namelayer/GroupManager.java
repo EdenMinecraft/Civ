@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -43,6 +44,31 @@ public class GroupManager {
     public GroupManager() {
         groupManagerDao = NameLayerPlugin.getGroupManagerDao();
         permhandle = new PermissionHandler();
+    }
+
+    /**
+     * Result of the checks done before creating a group.
+     *
+     * @param ownedGroups number of groups the founder already owns
+     * @param nameTaken   true if a group with this name already exists
+     * @param group       group to pass to {@link #createGroupAsync}, or null if the name is taken
+     */
+    public record CreationCheck(int ownedGroups, boolean nameTaken, Group group) {
+    }
+
+    /**
+     * Checks the founder's group count and whether the name is taken, then builds the new group
+     * These all query the database, so they run async
+     */
+    public void prepareGroupCreationAsync(String name, UUID founder, String password, Consumer<CreationCheck> onMain) {
+        Bukkit.getScheduler().runTaskAsynchronously(NameLayerPlugin.getInstance(), () -> {
+            int owned = countGroups(founder);
+            boolean taken = getGroup(name) != null;
+            Group placeholder = taken ? null
+                : new Group(name, founder, false, password, -1, System.currentTimeMillis(), "GRAY");
+            CreationCheck check = new CreationCheck(owned, taken, placeholder);
+            Bukkit.getScheduler().runTask(NameLayerPlugin.getInstance(), () -> onMain.accept(check));
+        });
     }
 
     /**
