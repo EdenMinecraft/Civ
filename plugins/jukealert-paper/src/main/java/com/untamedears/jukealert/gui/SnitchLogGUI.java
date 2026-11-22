@@ -91,10 +91,7 @@ public class SnitchLogGUI {
                         // Checked again: permissions may have changed while the dialog was open
                         if (INTERNAL_hasPermission(JukeAlertPermissionHandler.getClearLogs())) {
                             SnitchLogGUI.this.logAppender.deleteLogs();
-                            if (SnitchLogGUI.this.buttonCache != null) {
-                                SnitchLogGUI.this.buttonCache.clear();
-                                SnitchLogGUI.this.buttonCache = null;
-                            }
+                            SnitchLogGUI.this.buttonCache = null;
                             CivUI.success(who, "Cleared the logs of ", JAText.snitch(SnitchLogGUI.this.snitch));
                         }
                         showScreen();
