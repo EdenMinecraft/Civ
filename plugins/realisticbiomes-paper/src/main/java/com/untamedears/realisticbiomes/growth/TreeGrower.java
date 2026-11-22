@@ -3,6 +3,7 @@ package com.untamedears.realisticbiomes.growth;
 import com.untamedears.realisticbiomes.PlantManager;
 import com.untamedears.realisticbiomes.RealisticBiomes;
 import com.untamedears.realisticbiomes.model.Plant;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
@@ -13,6 +14,8 @@ import org.bukkit.block.data.type.Sapling;
 public class TreeGrower extends AgeableGrower {
 
     static final long FAILED_GROWTH_RETRY_DELAY = TimeUnit.MINUTES.toMillis(5);
+
+    private static final TreeType[] POPLAR_TREES = {TreeType.RED_POPLAR, TreeType.ORANGE_POPLAR, TreeType.YELLOW_POPLAR};
 
     private static boolean adjacentSaplingCheck(Material mat, Block northwest) {
         for (Block block : new Block[]{northwest, northwest.getRelative(1, 0, 0), northwest.getRelative(0, 0, 1),
@@ -36,6 +39,7 @@ public class TreeGrower extends AgeableGrower {
             case FLOWERING_AZALEA:
             case CHERRY_SAPLING:
             case MANGROVE_PROPAGULE:
+            case POPLAR_SAPLING:
                 return false;
             case DARK_OAK_SAPLING:
             case JUNGLE_SAPLING:
@@ -140,6 +144,8 @@ public class TreeGrower extends AgeableGrower {
                 return TreeType.AZALEA;
             case CHERRY_SAPLING:
                 return TreeType.CHERRY;
+            case POPLAR_SAPLING:
+                return POPLAR_TREES[ThreadLocalRandom.current().nextInt(POPLAR_TREES.length)];
             case MANGROVE_PROPAGULE:
                 return big ? TreeType.TALL_MANGROVE : TreeType.MANGROVE;
             case DARK_OAK_SAPLING:

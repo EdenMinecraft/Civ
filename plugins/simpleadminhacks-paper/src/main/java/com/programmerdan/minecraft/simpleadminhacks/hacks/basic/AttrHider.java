@@ -68,11 +68,12 @@ public final class AttrHider extends BasicHack {
                     // copy cannot be serialised and the connection gets closed. Only the fields
                     // overwritten below have to be ours, so a shallow copy is enough.
                     final PacketContainer cloned = packet.shallowClone();
+                    // Integer fields are entityId, effectAmplifier, effectDurationTicks; the only
                     final StructureModifier<Integer> ints = cloned.getIntegers();
                     // set amplifier to 0
-                    cloned.getBytes().write(1, (byte) 0);
-                    // set duration to 0
                     ints.write(1, 0);
+                    // set duration to 0
+                    ints.write(2, 0);
                     // The packet data is shared between events, but the event
                     // instance is exclusive to THIS sending of the packet
                     event.setPacket(cloned);

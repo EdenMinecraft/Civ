@@ -1,5 +1,6 @@
 package com.github.devotedmc.hiddenore.util;
 
+import io.papermc.paper.entity.PlayerPostEffects;
 import com.destroystokyo.paper.ClientOption;
 import com.destroystokyo.paper.Title;
 import com.destroystokyo.paper.block.TargetBlockInfo;
@@ -1585,6 +1586,91 @@ public class FakePlayer implements Player {
     }
 
     public void unsetFixedPose() {
+
+    }
+
+    @Override
+    public PlayerPostEffects postEffects() {
+        return null;
+    }
+
+    @Override
+    public boolean canCriticalAttack(Entity entity) {
+        return false;
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity entity) {
+        return false;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource damageSource) {
+        return false;
+    }
+
+    @Override
+    public boolean isMarkedInvulnerable() {
+        return false;
+    }
+
+    @Override
+    public double getDefaultGravity() {
+        return 0;
+    }
+
+    @Override
+    public double getGravity() {
+        return 0;
+    }
+
+    @Override
+    public float getAirDrag() {
+        return 0;
+    }
+
+    @Override
+    public int getInvulnerableTime() {
+        return 0;
+    }
+
+    @Override
+    public void setInvulnerableTime(int ticks) {
+
+    }
+
+    @Override
+    public java.net.SocketAddress getSocketAddress() {
+        return null;
+    }
+
+    @Override
+    public Map<Key, java.util.function.Predicate<Entity>> getAdditionalAlliedRules() {
+        return null;
+    }
+
+    @Override
+    public void addAdditionalAlliedRule(Key key, java.util.function.Predicate<Entity> rule) {
+
+    }
+
+    @Override
+    public void removeAdditionalAlliedRule(Key key) {
+
+    }
+
+    @Override
+    public void removeAdditionalAlliedRule(net.kyori.adventure.key.Namespaced namespaced) {
+
+    }
+
+    @Override
+    public ItemStack getWeapon() {
+        return null;
+    }
+
+    @Override
+    public void swingHand(EquipmentSlot slot, io.papermc.paper.datacomponent.item.SwingAnimation animation) {
 
     }
 

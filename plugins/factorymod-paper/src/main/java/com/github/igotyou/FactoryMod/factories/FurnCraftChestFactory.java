@@ -144,6 +144,11 @@ public class FurnCraftChestFactory extends Factory implements IIOFInventoryProvi
         FurnCraftChestStructure fccs = (FurnCraftChestStructure) getMultiBlockStructure();
         Block fblock = getFurnace();
         BlockFace facing = getFacing();
+        
+        if (facing == null) {
+            return;
+        }
+
         for (BlockFace relativeFace : ioTypeFunc.apply(getFurnaceIOSelector()).apply(facing)) {
             Block relBlock = fblock.getRelative(relativeFace);
             if (relBlock.getType() == Material.CHEST || relBlock.getType() == Material.TRAPPED_CHEST) {

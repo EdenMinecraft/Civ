@@ -507,6 +507,10 @@ public class GroupManagerDao {
         //Adding support for groups to have a color assigned to them
         db.registerMigration(15, false,
             "alter table faction add group_color varchar(12) NOT NULL DEFAULT 'gray';");
+
+        // Index founder so counting a player's groups doesn't scan the whole faction table
+        db.registerMigration(16, false,
+            "alter table faction add index `faction_founder_index` (founder);");
     }
 
     public int createGroup(String group, UUID owner, String password) {
