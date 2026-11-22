@@ -274,41 +274,63 @@ public class DataWorker extends Thread implements Runnable {
         }
     }
 
-    private void updateLinks() throws SQLException {
+    private void updateLinks() {
         for (LinkForUpdate linkForUpdate : _localChangedLinks) {
-            if (linkForUpdate.original.isRemoved()) {
-                if (linkForUpdate.original.getId() != 0) {
-                    _reinforcementSource.deleteByLinkId(linkForUpdate.original.getId());
-                    _linkSource.delete(linkForUpdate.original.getId());
-                }
-            } else {
-                LinkInfo info = new LinkInfo();
-                info.LinkId = linkForUpdate.original.getId();
-                info.StartGearblockId = linkForUpdate.gearblock1 != null ? linkForUpdate.gearblock1.getId() : null;
-                info.EndGearblockId = linkForUpdate.gearblock2 != null ? linkForUpdate.gearblock2.getId() : null;
-                info.Blocks = linkForUpdate.blocks;
-
-                if (info.LinkId != 0) {
-                    _linkSource.update(info);
-
-                    if (info.Blocks == null) {
-                        _reinforcementSource.deleteByLinkId(info.LinkId);
-                    }
-                } else {
-                    _linkSource.insert(info);
-                    linkForUpdate.original.setId(info.LinkId);
-                }
-
-                if (linkForUpdate.reinforcements != null) {
-                    for (ReinforcementInfo reinforcement : linkForUpdate.reinforcements) {
-                        if (reinforcement.LinkId != 0) continue;
-
-                        reinforcement.LinkId = info.LinkId;
-
-                        _reinforcementSource.insert(reinforcement);
-                    }
-                }
+            try {
+                updateLink(linkForUpdate);
+            } catch (SQLException e) {
+                CastleGates.getPluginLogger().log(Level.WARNING,
+                    "Failed to save gearblock link " + linkForUpdate.original.getId(), e);
             }
+        }
+    }
+
+    private void updateLink(LinkForUpdate linkForUpdate) throws SQLException {
+        if (linkForUpdate.original.isRemoved()) {
+            if (linkForUpdate.original.getId() != 0) {
+                _reinforcementSource.deleteByLinkId(linkForUpdate.original.getId());
+                _linkSource.delete(linkForUpdate.original.getId());
+            }
+            return;
+        }
+
+        LinkInfo info = new LinkInfo();
+        info.LinkId = linkForUpdate.original.getId();
+        info.StartGearblockId = linkForUpdate.gearblock1 != null ? linkForUpdate.gearblock1.getId() : null;
+        info.EndGearblockId = linkForUpdate.gearblock2 != null ? linkForUpdate.gearblock2.getId() : null;
+        info.Blocks = linkForUpdate.blocks;
+
+        final boolean existing = info.LinkId != 0;
+        if (existing) {
+            _linkSource.update(info);
+
+            if (info.Blocks == null) {
+                _reinforcementSource.deleteByLinkId(info.LinkId);
+            }
+        } else {
+            _linkSource.insert(info);
+            linkForUpdate.original.setId(info.LinkId);
+        }
+
+        if (linkForUpdate.reinforcements == null) {
+            return;
+        }
+
+        List<ReinforcementInfo> unsaved = new ArrayList<>();
+        for (ReinforcementInfo reinforcement : linkForUpdate.reinforcements) {
+            if (reinforcement.LinkId == 0) {
+                unsaved.add(reinforcement);
+            }
+        }
+
+        if (existing && !unsaved.isEmpty()) {
+            _reinforcementSource.deleteByLinkId(info.LinkId);
+        }
+
+        for (ReinforcementInfo reinforcement : unsaved) {
+            reinforcement.LinkId = info.LinkId;
+
+            _reinforcementSource.insert(reinforcement);
         }
     }
 
