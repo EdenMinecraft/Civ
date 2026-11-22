@@ -117,11 +117,17 @@ public class BlockBasedChunkMetaView<T extends BlockBasedChunkMeta<D, S>, D exte
             }
             data = singleBlockTracker.getBlock(location, worldID);
             if (data == null) {
-                data = storageEngine.getForLocation(location.getBlockX(), location.getBlockY(), location.getBlockZ(),
-                    worldID, pluginID);
-            }
-            if (data != null) {
-                singleBlockTracker.putBlock(data, worldID);
+                D loaded = storageEngine.getForLocation(location.getBlockX(), location.getBlockY(),
+                    location.getBlockZ(), worldID, pluginID);
+                if (loaded != null) {
+                    data = singleBlockTracker.putIfAbsent(loaded, worldID);
+
+                    T loadedChunk = super.getChunkMeta(location);
+                    if (loadedChunk != null) {
+                        singleBlockTracker.removeIfSame(data, worldID);
+                        data = loadedChunk.get(location);
+                    }
+                }
             }
         } else {
             data = chunk.get(location);
