@@ -24,8 +24,11 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import vg.civcraft.mc.citadel.model.Reinforcement;
 import vg.civcraft.mc.civmodcore.dao.ManagedDatasource;
@@ -43,7 +46,11 @@ public class BastionBlockStorage {
     private Map<Location, String> dead;
     private int taskId;
 
-    private HashMap<Location, BastionType> pendingBastions;
+    /**
+     * Chunk PDC key holding pending bastions in that chunk: a nested container
+     * mapping "x_y_z" to the bastion type name.
+     */
+    private final NamespacedKey pendingKey = new NamespacedKey(Bastion.getPlugin(), "pending_bastions");
 
     private static final String addBastion = "insert into bastion_blocks (bastion_type, loc_x, loc_y, loc_z, loc_world, placed) values (?,?,?,?,?,?);";
     private static final String updateBastion = "update bastion_blocks set placed=? where bastion_id=?;";
@@ -58,7 +65,6 @@ public class BastionBlockStorage {
         bastions = new TreeSet<>();
         groups = new HashMap<>();
         dead = new HashMap<>();
-        pendingBastions = new HashMap<>();
         this.db = db;
         this.log = log;
         long saveDelay = 86400000 / Bastion.getPlugin().getConfig().getLong("mysql.savesPerDay", 64);
@@ -518,51 +524,81 @@ public class BastionBlockStorage {
         return forType;
     }
 
+    /*
+     * Pending bastions are bastion blocks that have been placed but are not yet
+     * live (unreinforced, or reinforced in /bsf mode). They live in the chunk's
+     * PersistentDataContainer, so they are saved with the world and survive
+     * restarts without a database row. All callers are block events, so the chunk
+     * is already loaded.
+     */
+
     /**
-     * Allows the Break Listener to properly handle unreinforced bastions, at least
-     * until restart.
-     * <p>
-     * TODO: Add persistence of "pending" bastions.
-     *
      * @param loc The location to check for a pending bastion
-     * @return True if a bastion was pending there.
+     * @return True if a bastion is pending there.
      */
     public boolean isPendingBastion(Location loc) {
-        return pendingBastions.containsKey(loc);
+        return getPendingBastion(loc) != null;
+    }
+
+    /**
+     * Get the type of the pending bastion at a location without removing it.
+     *
+     * @param loc The location to look up
+     * @return The type of the pending bastion, or null if there is none.
+     */
+    public BastionType getPendingBastion(Location loc) {
+        PersistentDataContainer pending = loc.getChunk().getPersistentDataContainer()
+            .get(pendingKey, PersistentDataType.TAG_CONTAINER);
+        if (pending == null) {
+            return null;
+        }
+        String typeName = pending.get(blockKey(loc), PersistentDataType.STRING);
+        return typeName == null ? null : BastionType.getBastionType(typeName);
     }
 
     /**
      * Remove from pending and return the type removed.
-     * Used by external break handlers.
      *
-     * @param loc The location to get and return a pending bastion
-     * @return The type of the bastion that was pended.
+     * @param loc The location to remove a pending bastion from
+     * @return The type of the bastion that was pending, or null if there was none.
      */
     public BastionType getAndRemovePendingBastion(Location loc) {
-        return pendingBastions.remove(loc);
+        PersistentDataContainer chunkPdc = loc.getChunk().getPersistentDataContainer();
+        PersistentDataContainer pending = chunkPdc.get(pendingKey, PersistentDataType.TAG_CONTAINER);
+        if (pending == null) {
+            return null;
+        }
+        NamespacedKey key = blockKey(loc);
+        String typeName = pending.get(key, PersistentDataType.STRING);
+        if (typeName == null) {
+            return null;
+        }
+        pending.remove(key);
+        if (pending.isEmpty()) {
+            chunkPdc.remove(pendingKey);
+        } else {
+            chunkPdc.set(pendingKey, PersistentDataType.TAG_CONTAINER, pending);
+        }
+        return BastionType.getBastionType(typeName);
     }
 
     /**
-     * Get from pending and return the type.
-     * Used by external break handlers.
+     * Record that a bastion block has been placed at a location but is not yet live.
      *
-     * @param loc The location to get and return a pending bastion
-     * @return The type of the bastion that is pended.
-     */
-    public BastionType getPendingBastion(Location loc) {
-        return pendingBastions.get(loc);
-    }
-
-    /**
-     * Allows the Interact listener to register that a bastion block has been
-     * placed but is of yet unreinforced and not persisted by the database.
-     * <p>
-     * TODO: Add persistence.
-     *
-     * @param loc  The location to record a pended bastion
-     * @param type The type of the bastion pended
+     * @param loc  The location of the pending bastion
+     * @param type The type of the pending bastion
      */
     public void addPendingBastion(Location loc, BastionType type) {
-        pendingBastions.put(loc, type);
+        PersistentDataContainer chunkPdc = loc.getChunk().getPersistentDataContainer();
+        PersistentDataContainer pending = chunkPdc.get(pendingKey, PersistentDataType.TAG_CONTAINER);
+        if (pending == null) {
+            pending = chunkPdc.getAdapterContext().newPersistentDataContainer();
+        }
+        pending.set(blockKey(loc), PersistentDataType.STRING, type.getName());
+        chunkPdc.set(pendingKey, PersistentDataType.TAG_CONTAINER, pending);
+    }
+
+    private NamespacedKey blockKey(Location loc) {
+        return new NamespacedKey(Bastion.getPlugin(), loc.getBlockX() + "_" + loc.getBlockY() + "_" + loc.getBlockZ());
     }
 }

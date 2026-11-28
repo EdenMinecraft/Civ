@@ -5,13 +5,17 @@ import isaac.bastion.BastionBlock;
 import isaac.bastion.BastionType;
 import isaac.bastion.manager.BastionBlockManager;
 import isaac.bastion.storage.BastionBlockStorage;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.PistonMoveReaction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -152,43 +156,39 @@ public class BastionBreakListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
         // we will only reach this if citadel allows
-        for (Block block : event.getBlocks()) {
-            BastionType type = storage.getTypeAtLocation(block.getLocation());
-            if (type == null) {
-                type = storage.getAndRemovePendingBastion(block.getLocation());
-            }
-            if (type != null) {
-                if (block.getPistonMoveReaction() == PistonMoveReaction.BREAK) {
-                    dropBastionItem(block.getLocation(), type, null, null);
-                    block.setType(Material.AIR);
-                } else if (block.getPistonMoveReaction() == PistonMoveReaction.MOVE) {
-                    Block toBlock = block.getRelative(event.getDirection());
-                    storage.moveDeadBastion(block.getLocation(), toBlock.getLocation());
-                    // TODO might need special handling if was pending previously
-                }
-            }
-        }
+        handlePistonMove(event.getBlocks(), event.getDirection());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
         if (!event.isSticky()) return;
-        for (Block block : event.getBlocks()) {
-            BastionType type = storage.getTypeAtLocation(block.getLocation());
+        handlePistonMove(event.getBlocks(), event.getDirection());
+    }
+
+    private void handlePistonMove(List<Block> moved, BlockFace direction) {
+        // Pull every pending entry out first, then re-add at the destinations, so a
+        // bastion moving into a spot another moving bastion is vacating isn't clobbered.
+        Map<Location, BastionType> pendingMoves = new HashMap<>();
+        for (Block block : moved) {
+            Location from = block.getLocation();
+            BastionType pending = storage.getAndRemovePendingBastion(from);
+            BastionType type = pending != null ? pending : storage.getTypeAtLocation(from);
             if (type == null) {
-                type = storage.getAndRemovePendingBastion(block.getLocation());
+                continue;
             }
-            if (type != null) {
-                if (block.getPistonMoveReaction() == PistonMoveReaction.BREAK) {
-                    dropBastionItem(block.getLocation(), type, null, null);
-                    block.setType(Material.AIR);
-                } else if (block.getPistonMoveReaction() == PistonMoveReaction.MOVE) {
-                    Block toBlock = block.getRelative(event.getDirection());
-                    storage.moveDeadBastion(block.getLocation(), toBlock.getLocation());
-                    // TODO might need special handling if pending previously
+            if (block.getPistonMoveReaction() == PistonMoveReaction.BREAK) {
+                dropBastionItem(from, type, null, null);
+                block.setType(Material.AIR);
+            } else if (block.getPistonMoveReaction() == PistonMoveReaction.MOVE) {
+                Location to = block.getRelative(direction).getLocation();
+                if (pending != null) {
+                    pendingMoves.put(to, pending);
+                } else {
+                    storage.moveDeadBastion(from, to);
                 }
             }
         }
+        pendingMoves.forEach(storage::addPendingBastion);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

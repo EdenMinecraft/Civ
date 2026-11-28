@@ -107,19 +107,25 @@ public class BastionInteractListener implements Listener {
             bastionBlock.mature();
             CivUI.success(player, "Matured");
         } else if (PlayersStates.playerInMode(player, Mode.BASTION)) {
-            final BastionType type = blockStorage.getAndRemovePendingBastion(block.getLocation());
+            final BastionType type = blockStorage.getPendingBastion(block.getLocation());
             if (type == null) return; //if it wasnt stored it cant have been a bastion
             Reinforcement reinforcement = Citadel.getInstance().getReinforcementManager().getReinforcement(block.getLocation());
+            if (reinforcement == null) {
+                CivUI.error(player, "Reinforce the bastion block first");
+                return;
+            }
 
             if (NameLayerAPI.getGroupManager().hasAccess(reinforcement.getGroup(), player.getUniqueId(), PermissionType.getPermission(Permissions.BASTION_PLACE))) {
                 final Location loc = block.getLocation().clone();
                 new BukkitRunnable() {
                     @Override
                     public void run() {
+                        // Re-check: the block may have been broken since the click.
+                        if (blockStorage.getPendingBastion(loc) != type) return;
                         if (blockStorage.createBastion(loc, type, player)) {
+                            blockStorage.getAndRemovePendingBastion(loc);
                             CivUI.success(player, blockManager.bastionCreatedMessage(loc, reinforcement));
                         } else {
-                            blockStorage.addPendingBastion(loc, type);
                             CivUI.error(player, "Failed to create the bastion");
                         }
                     }
@@ -161,8 +167,15 @@ public class BastionInteractListener implements Listener {
     public void onReinforcement(ReinforcementCreationEvent event) {
         Block block = event.getReinforcement().getLocation().getBlock();
 
-        final BastionType type = blockStorage.getAndRemovePendingBastion(block.getLocation());
-        if (type != null && !PlayersStates.playerInMode(event.getPlayer(), Mode.OFF)) {
+        // Only remove the pending entry once the bastion actually exists, otherwise
+        // the block would revert to a plain item when broken.
+        final BastionType type = blockStorage.getPendingBastion(block.getLocation());
+        if (type != null && PlayersStates.playerInMode(event.getPlayer(), Mode.OFF)) {
+            // /bsf: reinforce without activating. Leave it pending so it still drops
+            // as a bastion and can be activated later with /bsb.
+            return;
+        }
+        if (type != null) {
             // Check Permissions.BASTION_PLACE; Citadel handles the canBypass() check...
             Reinforcement reinforcement = event.getReinforcement();
             final Player player = event.getPlayer();
@@ -179,10 +192,12 @@ public class BastionInteractListener implements Listener {
             new BukkitRunnable() {
                 @Override
                 public void run() {
+                    // Re-check: the block may have been broken since the event.
+                    if (blockStorage.getPendingBastion(loc) != type) return;
                     if (blockStorage.createBastion(loc, type, player)) {
+                        blockStorage.getAndRemovePendingBastion(loc);
                         CivUI.success(player, blockManager.bastionCreatedMessage(loc, reinforcement));
                     } else {
-                        blockStorage.addPendingBastion(loc, type);
                         CivUI.error(player, "Failed to create the bastion");
                     }
                 }
