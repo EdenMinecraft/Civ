@@ -58,7 +58,10 @@ public class RandomOutputRecipe extends InputRecipe {
         MultiInventoryWrapper combo = new MultiInventoryWrapper(inputInv, outputInv);
         logBeforeRecipeRun(combo, fccf);
         ItemMap toRemove = input.clone();
-        ItemMap toAdd = getRandomOutput(outputInv);
+        if (!allOutputsFit(outputInv)) {
+            return false;
+        }
+        ItemMap toAdd = getRandomOutput();
         if (toAdd == null) {
             FactoryMod.getInstance().warning("Unable to find a random item to output. Recipe execution was cancelled," + fccf.getLogData());
             return false;
@@ -101,34 +104,17 @@ public class RandomOutputRecipe extends InputRecipe {
         return null;
     }
 
-    public ItemMap getRandomOutput(Inventory outputInv) {
-        List<Entry<ItemMap, Double>> possibleOutputs = new ArrayList<>();
-        double totalChance = 0.0;
+    private boolean allOutputsFit(Inventory outputInv) {
         for (Entry<ItemMap, Double> entry : outputs.entrySet()) {
             Double chance = entry.getValue();
             if (chance == null || chance <= 0.0) {
                 continue;
             }
-            if (outputInv != null && !canFitInOutput(entry.getKey(), outputInv)) {
-                continue;
-            }
-            possibleOutputs.add(entry);
-            totalChance += chance;
-        }
-
-        if (possibleOutputs.isEmpty() || totalChance <= 0.0) {
-            return null;
-        }
-
-        double random = rng.nextDouble() * totalChance;
-        double count = 0.0;
-        for (Entry<ItemMap, Double> entry : possibleOutputs) {
-            count += entry.getValue();
-            if (count >= random) {
-                return entry.getKey();
+            if (!canFitInOutput(entry.getKey(), outputInv)) {
+                return false;
             }
         }
-        return possibleOutputs.get(possibleOutputs.size() - 1).getKey();
+        return true;
     }
 
     @Override
@@ -155,14 +141,8 @@ public class RandomOutputRecipe extends InputRecipe {
 
     @Override
     public EffectFeasibility evaluateEffectFeasibility(Inventory inputInv, Inventory outputInv) {
-        for (Entry<ItemMap, Double> outputEntry : outputs.entrySet()) {
-            Double chance = outputEntry.getValue();
-            if (chance == null || chance <= 0.0) {
-                continue;
-            }
-            if (canFitInOutput(outputEntry.getKey(), outputInv)) {
-                return new EffectFeasibility(true, null);
-            }
+        if (allOutputsFit(outputInv)) {
+            return new EffectFeasibility(true, null);
         }
         return new EffectFeasibility(false, "it ran out of storage space");
     }
