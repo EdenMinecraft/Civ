@@ -82,6 +82,8 @@ public class SaplingHack extends SimpleHack<SaplingConfig> implements Listener {
             case AZALEA_LEAVES -> Material.AZALEA;
             case MANGROVE_LEAVES -> Material.MANGROVE_PROPAGULE;
             case CHERRY_LEAVES -> Material.CHERRY_SAPLING;
+            case PALE_OAK_LEAVES -> Material.PALE_OAK_SAPLING;
+            case RED_POPLAR_LEAVES, ORANGE_POPLAR_LEAVES, YELLOW_POPLAR_LEAVES -> Material.POPLAR_SAPLING;
             //We set this to air so nothing will drop if it comes to erroring
             //This needs to be updated any time a new tree is added, can we make it better?
             default -> Material.AIR;

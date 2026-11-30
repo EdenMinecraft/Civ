@@ -17,6 +17,7 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Score;
 import org.bukkit.scoreboard.Scoreboard;
 import vg.civcraft.mc.civmodcore.CivModCorePlugin;
+import vg.civcraft.mc.civmodcore.ui.Bedrock;
 
 public class CivScoreBoard {
 
@@ -105,7 +106,8 @@ public class CivScoreBoard {
         }
         Score score = getObjective(p).getScore(newText);
         score.setScore(0);
-        score.customName(display);
+        // Bedrock can't draw sprites, so they come off per viewer rather than for everyone
+        score.customName(display == null ? null : Bedrock.adapt(p, display));
     }
 
     /**

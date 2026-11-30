@@ -398,18 +398,10 @@ public class BlockListener implements Listener {
         if (block == null) { // This shouldn't happen, but just in case
             return;
         }
-        switch (block.getType()) {
-            case ACACIA_LOG:
-            case BIRCH_LOG:
-            case CHERRY_LOG:
-            case DARK_OAK_LOG:
-            case JUNGLE_LOG:
-            case MANGROVE_LOG:
-            case OAK_LOG:
-            case SPRUCE_LOG:
-                break;
-            default:
-                return;
+        // Every log, wood, stem, hyphae and bamboo block
+        final Material type = block.getType();
+        if (!(Tag.LOGS.isTagged(type) || Tag.BAMBOO_BLOCKS.isTagged(type)) || type.name().startsWith("STRIPPED_")) {
+            return;
         }
         final Player player = event.getPlayer();
         final ItemStack tool = switch (event.getHand()) {
