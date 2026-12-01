@@ -53,6 +53,7 @@ public class CitadelUtility {
             case CHERRY_SAPLING:
             case MANGROVE_PROPAGULE:
             case PALE_OAK_SAPLING:
+            case POPLAR_SAPLING:
             case WHEAT:
             case CARROTS:
             case POTATOES:

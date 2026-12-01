@@ -12,6 +12,7 @@ import org.bukkit.block.data.type.AmethystCluster;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.block.data.type.Chest;
 import org.bukkit.block.data.type.CoralWallFan;
+import org.bukkit.block.data.type.MangrovePropagule;
 import org.bukkit.block.data.type.PointedDripstone;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -209,6 +210,10 @@ public final class ReinforcementLogic {
             case JUNGLE_SAPLING:
             case OAK_SAPLING:
             case SPRUCE_SAPLING:
+            case CHERRY_SAPLING:
+            case PALE_OAK_SAPLING:
+            case POPLAR_SAPLING:
+            case AZALEA:
             case WARPED_FUNGUS:
             case CRIMSON_FUNGUS:
             case BAMBOO_SAPLING:
@@ -277,6 +282,10 @@ public final class ReinforcementLogic {
                 }
                 return below;
             }
+            case MANGROVE_PROPAGULE: {
+                boolean hanging = block.getBlockData() instanceof MangrovePropagule propagule && propagule.isHanging();
+                return block.getRelative(hanging ? BlockFace.UP : BlockFace.DOWN);
+            }
             case SPORE_BLOSSOM:
             case HANGING_ROOTS: {
                 return block.getRelative(BlockFace.UP);
@@ -301,6 +310,7 @@ public final class ReinforcementLogic {
             case CHERRY_DOOR:
             case BAMBOO_DOOR:
             case PALE_OAK_DOOR:
+            case POPLAR_DOOR:
             case MANGROVE_DOOR: {
                 if (block.getRelative(BlockFace.UP).getType() != block.getType()) {
                     // block is upper half of a door

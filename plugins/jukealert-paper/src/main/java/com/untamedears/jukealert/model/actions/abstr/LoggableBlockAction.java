@@ -76,6 +76,8 @@ public abstract class LoggableBlockAction extends LoggablePlayerAction {
             case BAMBOO_WALL_SIGN -> Material.BAMBOO_SIGN;
             case CHERRY_WALL_SIGN -> Material.CHERRY_SIGN;
             case MANGROVE_WALL_SIGN -> Material.MANGROVE_SIGN;
+            case PALE_OAK_WALL_SIGN -> Material.PALE_OAK_SIGN;
+            case POPLAR_WALL_SIGN -> Material.POPLAR_SIGN;
 
             // Hanging Signs
             case OAK_WALL_HANGING_SIGN -> Material.OAK_HANGING_SIGN;
@@ -89,6 +91,8 @@ public abstract class LoggableBlockAction extends LoggablePlayerAction {
             case BAMBOO_WALL_HANGING_SIGN -> Material.BAMBOO_HANGING_SIGN;
             case CHERRY_WALL_HANGING_SIGN -> Material.CHERRY_HANGING_SIGN;
             case MANGROVE_WALL_HANGING_SIGN -> Material.MANGROVE_HANGING_SIGN;
+            case PALE_OAK_WALL_HANGING_SIGN -> Material.PALE_OAK_HANGING_SIGN;
+            case POPLAR_WALL_HANGING_SIGN -> Material.POPLAR_HANGING_SIGN;
 
             // Torches
             case WALL_TORCH -> Material.TORCH;
