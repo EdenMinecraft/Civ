@@ -1,0 +1,63 @@
+enchanting-table:
+  # Default chance from 0 to 1 that enchanting an item at a table also adds a given custom
+  # enchant, for enchants without their own table-chance. Every enchant that fits rolls
+  # separately and all that succeed are added, unless they conflict with each other.
+  # The level is rolled from 1 up to a cap that scales with the option's level cost,
+  # reaching the enchant's max level at 30 levels.
+  chance: 0.1
+  # Items vanilla can never enchant (sticks, shears...) get table offers when a custom
+  # enchant fits them, and taking one always grants a custom enchant. The client insists
+  # on naming a vanilla enchantment as the hover hint for those offers; this is the one
+  # it shows. It is never actually applied.
+  custom-only-hint: minecraft:unbreaking
+
+anvil:
+  # Combining an item with an enchanted book, or with another item of the same type,
+  # moves the right item's custom enchants onto the left one. Equal levels combine into
+  # the next level, up to the enchant's max. This many experience levels are charged per
+  # custom enchant level applied, on top of whatever vanilla charges for the combine.
+  cost-per-level: 3
+
+# Per-enchant settings, keyed by enchant id. Every enchant reads:
+#   enabled:      false keeps the enchant on items but makes it do nothing (default true)
+#   max-level:    highest level the enchant can reach (default set in code)
+#   table-weight: relative odds of being the guaranteed enchant on an item vanilla can't
+#                 enchant (shields...); 0 = never comes from a table at all (default 1)
+#   table-chance: this enchant's chance from 0 to 1 at an enchanting table
+#                 (default enchanting-table.chance)
+# plus any settings of its own.
+enchants:
+  # Worn on any armor piece: your food bar never goes down. Saturation still drains.
+  full_stomach:
+    enabled: true
+    max-level: 1
+    table-weight: 1
+  # Shield held in the off-hand: extra max health per level (2.0 = one heart).
+  heartsteel:
+    enabled: true
+    max-level: 4
+    table-weight: 1
+    health-per-level: 1.0
+  # Pickaxe, shovel or axe: when it's the right tool for the block, each drop of a listed material has a
+  # chance per level of being eaten instead of dropping. A full stack of one material uses up a crate from
+  # the player's inventory and drops one compacted item; with no crate, nothing more is eaten. The counts
+  # so far are kept on the tool, separately for each material.
+  compactor:
+    enabled: true
+    max-level: 3
+    table-weight: 1
+    # Chance of eating each drop, by level; levels past the end use the last value
+    chance-per-level: [0.33, 0.66, 1.0]
+    # Item names, or item tags starting with # for whole families, e.g. "#minecraft:logs",
+    # "#minecraft:planks". Quote tags, since a bare # starts a YAML comment.
+    materials: [STONE, COBBLESTONE, DEEPSLATE, COBBLED_DEEPSLATE, NETHERRACK, "#minecraft:dirt", SAND, GRAVEL,
+      "#minecraft:logs"]
+    # Must match FactoryMod's crate and compact_lore so the items work with its compactor
+    crate:
+      material: CHEST
+      lore: Crate
+    compacted-lore: Compacted Item
+
+# Logs every enchanting table offer update to the console, before and after CivEnchants
+# changes it and once every plugin is done. For tracking down table problems.
+debug: false

@@ -1,0 +1,12 @@
+name: CivEnchants
+main: world.edenmc.civenchants.CivEnchantsPlugin
+version: ${version}
+author: EdenCiv
+api-version: 26.3
+depend: [ CivModCore ]
+description: Custom item enchantments.
+
+permissions:
+  civenchants.admin:
+    description: Allows adding custom enchants to items and reloading the config with /civenchants.
+    default: op
