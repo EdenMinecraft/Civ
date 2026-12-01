@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -493,7 +494,8 @@ public final class OldEnchanting extends BasicHack {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onEnchantItem(final EnchantItemEvent event) {
-        if (this.fixEnchantCosts) {
+        // Creative players enchant for free, like vanilla; charging them would cancel every enchant they make
+        if (this.fixEnchantCosts && event.getEnchanter().getGameMode() != GameMode.CREATIVE) {
             final Player player = event.getEnchanter();
             if (player.getLevel() < event.getExpLevelCost()) {
                 event.setCancelled(true);
