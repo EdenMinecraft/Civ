@@ -1,0 +1,14 @@
+name: AdminGift
+main: world.edenmc.admingift.AdminGift
+version: ${version}
+api-version: 26.3
+depend: [ CivModCore ]
+description: Admin-defined gifts that each player can redeem once.
+
+permissions:
+  admingift.redeem:
+    description: Allows redeeming gifts with /gift.
+    default: true
+  admingift.admin:
+    description: Allows reloading gifts and resetting redemptions with /admingift.
+    default: op

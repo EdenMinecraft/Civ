@@ -3,7 +3,7 @@ package com.github.longboyy.repelshitters.listeners;
 import com.github.longboyy.repelshitters.HappyGhastManager;
 import com.github.longboyy.repelshitters.RepelShitters;
 import io.papermc.paper.event.entity.EntityMoveEvent;
-import isaac.bastion.Bastion;
+import com.github.longboyy.repelshitters.BastionHook;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.LivingEntity;
@@ -85,17 +85,14 @@ public class GhastListener implements Listener {
 
         // Use a brief lookup: if the spawn location is inside hostile claims,
         // find nearby players to notify and cancel the spawn.
-        var bastions = Bastion.getBastionManager().getBlockingBastions(ghast.getLocation());
-        if (bastions.isEmpty()) return;
+        BastionHook bastionHook = this.plugin.getHappyGhastManager().getBastionHook();
+        if (bastionHook == null || !bastionHook.hasBlockingBastions(ghast.getLocation())) return;
 
         // Check nearby players (within 10 blocks) as potential deployers
         List<Player> nearbyPlayers = ghast.getLocation().getWorld()
                 .getNearbyEntitiesByType(Player.class, ghast.getLocation(), 10.0)
                 .stream()
-                .filter(p -> bastions.stream()
-                        .anyMatch(b -> !b.canPlace(p)
-                                && b.getType().getName().equals(
-                                        plugin.getConfigManager().getClaimsBastionName())))
+                .filter(p -> bastionHook.isHostileClaims(p, ghast.getLocation()))
                 .toList();
 
         if (!nearbyPlayers.isEmpty()) {

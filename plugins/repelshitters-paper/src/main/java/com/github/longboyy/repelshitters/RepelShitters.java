@@ -44,6 +44,11 @@ public class RepelShitters extends ACivMod {
             return;
         }
         this.autoPotManager.registerSettings();
+        if (this.getServer().getPluginManager().isPluginEnabled("Bastion")) {
+            this.happyGhastManager.setBastionHook(new BastionHook(this));
+        } else {
+            this.getLogger().info("Bastion not found, happy ghast bastion interactions are disabled");
+        }
         this.happyGhastManager.startSuppressionTask();
         this.registerListener(this.playerListener);
         this.registerListener(this.citadelListener);

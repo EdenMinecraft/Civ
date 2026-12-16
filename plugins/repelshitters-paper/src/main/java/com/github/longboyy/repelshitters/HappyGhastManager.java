@@ -1,9 +1,6 @@
 package com.github.longboyy.repelshitters;
 
 import io.papermc.paper.event.entity.EntityMoveEvent;
-import isaac.bastion.Bastion;
-import isaac.bastion.BastionBlock;
-import isaac.bastion.Permissions;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -18,8 +15,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
-import vg.civcraft.mc.namelayer.NameLayerAPI;
-import vg.civcraft.mc.namelayer.permission.PermissionType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -64,6 +59,8 @@ public class HappyGhastManager {
     private final RepelShitters plugin;
     private BukkitTask suppressionTask;
     private BukkitTask claimsEnforcementTask;
+    /** Null when Bastion isn't loaded, in which case all bastion logic is skipped. */
+    private BastionHook bastionHook;
 
     public HappyGhastManager(RepelShitters plugin) {
         this.plugin = plugin;
@@ -72,6 +69,14 @@ public class HappyGhastManager {
     // -----------------------------------------------------------------------
     // Lifecycle
     // -----------------------------------------------------------------------
+
+    public void setBastionHook(BastionHook bastionHook) {
+        this.bastionHook = bastionHook;
+    }
+
+    public BastionHook getBastionHook() {
+        return this.bastionHook;
+    }
 
     public void startSuppressionTask() {
         suppressionTask = new BukkitRunnable() {
@@ -147,7 +152,7 @@ public class HappyGhastManager {
 
                     // Cheap exit-check: if no bastions at current position, the ghast
                     // has left the field — remove from set so enforcement stops immediately.
-                    if (Bastion.getBastionManager().getBlockingBastions(ghast.getLocation()).isEmpty()) {
+                    if (bastionHook == null || !bastionHook.hasBlockingBastions(ghast.getLocation())) {
                         inClaimsGhasts.remove(ghastId);
                         continue;
                     }
@@ -401,46 +406,15 @@ public class HappyGhastManager {
      * using the ghast's pilot for permission checks.
      */
     private GhastBastionTier classifyHostileTierAt(HappyGhast ghast, Location loc) {
-        var bastions = Bastion.getBastionManager().getBlockingBastions(loc);
-        if (bastions.isEmpty()) return GhastBastionTier.NONE;
+        if (this.bastionHook == null) return GhastBastionTier.NONE;
 
         // Determine the pilot: the first direct passenger who is a Player
-        Player pilot = null;
         for (Entity passenger : ghast.getPassengers()) {
-            if (passenger instanceof Player p) {
-                pilot = p;
-                break;
+            if (passenger instanceof Player pilot) {
+                return this.bastionHook.classifyHostileTier(pilot, loc);
             }
         }
-        if (pilot == null) return GhastBastionTier.NONE;
-
-        final Player finalPilot = pilot;
-        GhastBastionTier result = GhastBastionTier.NONE;
-
-        for (BastionBlock bastion : bastions) {
-            // Skip friendly bastions
-            if(NameLayerAPI.getGroupManager().hasAccess(bastion.getGroup(), finalPilot.getUniqueId(), PermissionType.getPermission(Permissions.BASTION_PLACE))){
-                continue;
-            }
-
-            //if (bastion.canPlace(finalPilot)) continue;
-
-            // Optionally skip immature bastions
-            if (plugin.getConfigManager().isRequireMaturity()) {
-                long age = System.currentTimeMillis() - bastion.getPlaced();
-                if (age < bastion.getType().getWarmupTime()) continue;
-            }
-
-            String typeName = bastion.getType().getName();
-            if (typeName.equals(plugin.getConfigManager().getClaimsBastionName())) {
-                return GhastBastionTier.CLAIMS; // Strictest — short-circuit
-            } else if (typeName.equals(plugin.getConfigManager().getCityBastionName())) {
-                result = GhastBastionTier.CITY;
-            }
-            // Any other type (e.g., babbysfirstbastion) → no effect, leave result as-is
-        }
-
-        return result;
+        return GhastBastionTier.NONE;
     }
 
     // -----------------------------------------------------------------------

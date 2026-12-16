@@ -4,7 +4,8 @@ main: com.github.longboyy.repelshitters.RepelShitters
 author: Longboyy
 description: Makes shitting on people harder
 api-version: 26.3
-depend: [CivModCore, Citadel, NameLayer, Bastion]
+depend: [CivModCore, Citadel, NameLayer]
+softdepend: [Bastion]
 commands:
   rsreload: {}
 permissions:

@@ -45,3 +45,7 @@ node_modules
 # vitepress
 docs/.vitepress/cache
 docs/.vitepress/dist
+
+# eden
+/tools/
+/datapacks/

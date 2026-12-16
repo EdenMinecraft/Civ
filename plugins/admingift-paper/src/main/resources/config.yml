@@ -1,0 +1,34 @@
+# Gifts players can redeem with /gift <key>. Each player can redeem each key once.
+#
+# Keys may only use lowercase letters, digits, '_' and '-'. Renaming a key makes it a new
+# gift, so everyone could redeem it again.
+#
+# Every entry under "items" is one of:
+#   - a plain item:         material: <MATERIAL>, amount: <n>, name: <text>, lore: <text or list>
+#   - a custom player head: head: { texture, name, lore }, amount: <n>
+#       texture: the base64 "Value" from a head site, or a http://textures.minecraft.net/texture/... URL
+#   - a CivModCore custom item: custom-key: <key>, amount: <n>
+#   - a serialized ItemStack (==: org.bukkit.inventory.ItemStack). Copy these from a modern
+#     serialization (with schema_version); hand-written "v: 1" stacks get converted as legacy items.
+# name and lore are optional MiniMessage text.
+#
+# Optional per gift:
+#   message:    MiniMessage text sent after redeeming
+#   permission: extra permission needed to redeem this gift
+gifts:
+  starter_kit:
+    message: "<green>Welcome to the server! Enjoy your starter kit."
+    items:
+      bread:
+        material: BREAD
+        amount: 16
+      torches:
+        material: TORCH
+        amount: 32
+      # Custom head example: paste a real texture value or URL in place of <texture>
+      # present:
+      #   amount: 1
+      #   head:
+      #     texture: "<texture>"
+      #     name: "<gold>Welcome Present"
+      #     lore: "<gray>A gift for joining Eden"
