@@ -1,5 +1,7 @@
 package vg.civcraft.mc.namelayer.command.commands;
 
+import org.bukkit.Bukkit;
+import vg.civcraft.mc.namelayer.events.GroupPermissionRemovalEvent;
 import co.aikar.commands.annotation.CommandAlias;
 import co.aikar.commands.annotation.CommandCompletion;
 import co.aikar.commands.annotation.Description;
@@ -84,6 +86,11 @@ public class ModifyPermissions extends BaseCommandMiddle {
             }
         } else if (info.equalsIgnoreCase("remove")) {
             if (gPerm.hasPermission(playerType, pType)) {
+                GroupPermissionRemovalEvent event = new GroupPermissionRemovalEvent(g, playerType, pType);
+                Bukkit.getPluginManager().callEvent(event);
+                if (event.isCancelled()) {
+                    return;
+                }
                 gPerm.removePermission(playerType, pType);
                 CivUI.success(sender, "Took ", CivText.value(pType.getName()), " from ", NLText.rank(playerType), " on ", NLText.group(g));
             } else

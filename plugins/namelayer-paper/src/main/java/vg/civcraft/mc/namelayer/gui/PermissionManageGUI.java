@@ -1,5 +1,7 @@
 package vg.civcraft.mc.namelayer.gui;
 
+import org.bukkit.Bukkit;
+import vg.civcraft.mc.namelayer.events.GroupPermissionRemovalEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -162,7 +164,11 @@ public class PermissionManageGUI extends AbstractGroupGUI {
                                     + "for player type " + pType.toString()
                                     + " for " + g.getName() + " via the gui");
                                 if (hasPerm) {
-                                    gp.removePermission(pType, perm);
+                                    GroupPermissionRemovalEvent event = new GroupPermissionRemovalEvent(g, pType, perm);
+                                    Bukkit.getPluginManager().callEvent(event);
+                                    if (!event.isCancelled()) {
+                                        gp.removePermission(pType, perm);
+                                    }
                                 } else {
                                     gp.addPermission(pType, perm);
                                 }

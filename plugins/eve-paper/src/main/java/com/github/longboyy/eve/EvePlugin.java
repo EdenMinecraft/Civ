@@ -1,11 +1,13 @@
 package com.github.longboyy.eve;
 
 import com.github.longboyy.eve.command.ForceGuildUpdateCommand;
+import com.github.longboyy.eve.command.RelaysCommand;
 import com.github.longboyy.eve.database.EveDAO;
 import com.github.longboyy.eve.discord.DiscordCommandManager;
 import com.github.longboyy.eve.discord.listeners.DiscordChatListener;
 import com.github.longboyy.eve.discord.listeners.DiscordReadyListener;
 import com.github.longboyy.eve.listeners.ChatListener;
+import com.github.longboyy.eve.listeners.NamelayerListener;
 import com.github.longboyy.eve.listeners.SnitchListener;
 import github.scarsz.discordsrv.DiscordSRV;
 import github.scarsz.discordsrv.dependencies.jda.api.JDA;
@@ -56,8 +58,10 @@ public class EvePlugin extends ACivMod {
         }
         this.registerListener(this.snitchListener);
         this.registerListener(new ChatListener(this));
+        this.registerListener(new NamelayerListener(this));
 
         this.commandManager.registerCommand(new ForceGuildUpdateCommand(this));
+        this.commandManager.registerCommand(new RelaysCommand(this));
     }
 
     @Override

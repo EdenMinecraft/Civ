@@ -5,6 +5,7 @@ import co.aikar.commands.annotation.CommandCompletion;
 import co.aikar.commands.annotation.Description;
 import co.aikar.commands.annotation.Syntax;
 import java.util.UUID;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import vg.civcraft.mc.civmodcore.ui.CivText;
@@ -12,6 +13,7 @@ import vg.civcraft.mc.civmodcore.ui.CivUI;
 import vg.civcraft.mc.namelayer.GroupManager.PlayerType;
 import vg.civcraft.mc.namelayer.NameLayerAPI;
 import vg.civcraft.mc.namelayer.command.BaseCommandMiddle;
+import vg.civcraft.mc.namelayer.events.GroupRemovePlayerEvent;
 import vg.civcraft.mc.namelayer.group.Group;
 import vg.civcraft.mc.namelayer.misc.NLText;
 import vg.civcraft.mc.namelayer.permission.PermissionType;
@@ -81,7 +83,13 @@ public class RemoveMember extends BaseCommandMiddle {
             return;
         }
 
-        CivUI.success(p, "Removed ", CivText.subject(playerName), " from ", NLText.group(group));
+        GroupRemovePlayerEvent event = new GroupRemovePlayerEvent(group, uuid, group.getPlayerType(uuid), executor,
+            GroupRemovePlayerEvent.Cause.KICKED);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
         group.removeMember(uuid);
+        CivUI.success(p, "Removed ", CivText.subject(playerName), " from ", NLText.group(group));
     }
 }
