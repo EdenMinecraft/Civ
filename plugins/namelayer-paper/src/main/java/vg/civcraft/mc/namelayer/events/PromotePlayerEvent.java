@@ -1,6 +1,8 @@
 package vg.civcraft.mc.namelayer.events;
 
+import java.util.UUID;
 import java.util.logging.Level;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
@@ -15,21 +17,35 @@ public class PromotePlayerEvent extends Event implements Cancellable {
 
     private boolean finished;
     private boolean cancelled;
-    private Player p;
+    private UUID uuid;
     private Group g;
     private PlayerType c;
     private PlayerType f;
 
     public PromotePlayerEvent(Player p, Group g, PlayerType currentType, PlayerType futureType) {
-        this.p = p;
+        this(p.getUniqueId(), g, currentType, futureType);
+    }
+
+    /**
+     * Use this for players who may be offline.
+     */
+    public PromotePlayerEvent(UUID uuid, Group g, PlayerType currentType, PlayerType futureType) {
+        this.uuid = uuid;
         this.g = g;
         this.c = currentType;
         this.f = futureType;
         NameLayerPlugin.log(Level.WARNING, "Promote Player Event Occured");
     }
 
+    /**
+     * @return The player whose rank is changing, or null if they're offline. Use {@link #getPlayerUUID()} instead.
+     */
     public Player getPlayer() {
-        return p;
+        return Bukkit.getPlayer(this.uuid);
+    }
+
+    public UUID getPlayerUUID() {
+        return this.uuid;
     }
 
     public Group getGroup() {

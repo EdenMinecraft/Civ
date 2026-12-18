@@ -22,6 +22,7 @@ import vg.civcraft.mc.civmodcore.inventory.items.ItemUtils;
 import vg.civcraft.mc.namelayer.GroupManager.PlayerType;
 import vg.civcraft.mc.namelayer.NameLayerAPI;
 import vg.civcraft.mc.namelayer.NameLayerPlugin;
+import vg.civcraft.mc.namelayer.events.GroupRemovePlayerEvent;
 import vg.civcraft.mc.namelayer.events.PromotePlayerEvent;
 import vg.civcraft.mc.namelayer.group.BlackList;
 import vg.civcraft.mc.namelayer.group.Group;
@@ -547,10 +548,17 @@ public class MainGroupGUI extends AbstractGroupGUI {
             }
             if (g.isOwner(toRemove)) {
                 CivUI.error(p, NLText.player(toRemove), " owns ", NLText.group(g), ", so you can't remove them");
+                return;
             }
             NameLayerPlugin.log(Level.INFO,
                 p.getName() + " kicked " + NameLayerAPI.getCurrentName(toRemove)
                     + " from " + g.getName() + " via the gui");
+            GroupRemovePlayerEvent event = new GroupRemovePlayerEvent(g, toRemove, g.getPlayerType(toRemove),
+                p.getUniqueId(), GroupRemovePlayerEvent.Cause.KICKED);
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return;
+            }
             g.removeMember(toRemove);
             CivUI.success(p, "Removed ", NLText.player(toRemove), " from ", NLText.group(g));
         } else {
@@ -576,22 +584,17 @@ public class MainGroupGUI extends AbstractGroupGUI {
                     + g.getCurrentRank(toChange).toString() + " to "
                     + newRank.toString() + " for group " + g.getName()
                     + " via the gui");
+            PromotePlayerEvent event = new PromotePlayerEvent(toChange, g,
+                g.getCurrentRank(toChange), newRank);
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                CivUI.error(p, "Couldn't change the rank of ", NLText.player(toChange), ". Tell an admin");
+                return;
+            }
+            g.removeMember(toChange);
+            g.addMember(toChange, newRank);
             if (prom.isOnline()) {
-                Player oProm = (Player) prom;
-                PromotePlayerEvent event = new PromotePlayerEvent(oProm, g,
-                    g.getCurrentRank(toChange), newRank);
-                Bukkit.getPluginManager().callEvent(event);
-                if (event.isCancelled()) {
-                    CivUI.error(p, "Couldn't change the rank of ", NLText.player(toChange), ". Tell an admin");
-                    return;
-                }
-                g.removeMember(toChange);
-                g.addMember(toChange, newRank);
-                CivUI.info(oProm, "You're now ", CivText.value(getRankName(toChange)), " on ", NLText.group(g));
-            } else {
-                // player is offline change their perms
-                g.removeMember(toChange);
-                g.addMember(toChange, newRank);
+                CivUI.info((Player) prom, "You're now ", CivText.value(getRankName(toChange)), " on ", NLText.group(g));
             }
             CivUI.success(p, NLText.player(toChange), " is now ", CivText.value(getRankName(toChange)), " on ", NLText.group(g));
         } else {
@@ -927,6 +930,14 @@ public class MainGroupGUI extends AbstractGroupGUI {
                             }
                             NameLayerPlugin.log(Level.INFO, who.getName()
                                 + " left " + g.getName() + " via the gui");
+                            GroupRemovePlayerEvent event = new GroupRemovePlayerEvent(g, who.getUniqueId(),
+                                g.getPlayerType(who.getUniqueId()), who.getUniqueId(),
+                                GroupRemovePlayerEvent.Cause.LEFT);
+                            Bukkit.getPluginManager().callEvent(event);
+                            if (event.isCancelled()) {
+                                showScreen();
+                                return;
+                            }
                             g.removeMember(who.getUniqueId());
                             CivUI.success(who, "Left the group ", NLText.group(g));
                         })

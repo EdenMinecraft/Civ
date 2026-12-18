@@ -6,7 +6,6 @@ import co.aikar.commands.annotation.Description;
 import co.aikar.commands.annotation.Syntax;
 import java.util.UUID;
 import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
@@ -129,23 +128,17 @@ public class PromotePlayer extends BaseCommandMiddle {
             return;
         }
 
-        OfflinePlayer prom = Bukkit.getOfflinePlayer(promotee);
-        if (prom.isOnline()) {
-            Player oProm = (Player) prom;
-            PromotePlayerEvent event = new PromotePlayerEvent(oProm, group, promoteecurrentType, promoteeType);
-            Bukkit.getPluginManager().callEvent(event);
-            if (event.isCancelled()) {
-                return;
-            }
-            group.removeMember(promotee);
-            group.addMember(promotee, promoteeType);
-            CivUI.success(sender, NLText.player(promotee), " is now ", NLText.rank(promoteeType), " on ", NLText.group(group));
+        PromotePlayerEvent event = new PromotePlayerEvent(promotee, group, promoteecurrentType, promoteeType);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+        group.removeMember(promotee);
+        group.addMember(promotee, promoteeType);
+        CivUI.success(sender, NLText.player(promotee), " is now ", NLText.rank(promoteeType), " on ", NLText.group(group));
+        Player oProm = Bukkit.getPlayer(promotee);
+        if (oProm != null) {
             CivUI.info(oProm, "You're now ", NLText.rank(promoteeType), " on ", NLText.group(group));
-        } else {
-            //player is offline change their perms
-            group.removeMember(promotee);
-            group.addMember(promotee, promoteeType);
-            CivUI.success(sender, NLText.player(promotee), " is now ", NLText.rank(promoteeType), " on ", NLText.group(group));
         }
     }
 }

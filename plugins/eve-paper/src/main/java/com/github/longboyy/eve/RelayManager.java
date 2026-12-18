@@ -28,8 +28,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import vg.civcraft.mc.namelayer.NameLayerAPI;
 import vg.civcraft.mc.namelayer.group.Group;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -66,10 +68,10 @@ public class RelayManager {
         return this.findGroupRelayByChannel(groupId, channelId, type) != null;
     }
 
-    public boolean createRelay(int groupId, String guildId, String channelId, RelayType type){
+    public boolean createRelay(int groupId, String guildId, String channelId, RelayType type, UUID creator){
         if(this.hasRelay(groupId, channelId, type)) return false;
 
-        Relay relay = this.plugin.getDatabase().insertRelay(groupId, guildId, channelId, type);
+        Relay relay = this.plugin.getDatabase().insertRelay(groupId, guildId, channelId, type, creator);
         if(relay == null) return false;
 
         this.registerRelay(relay);
@@ -81,9 +83,17 @@ public class RelayManager {
 
         if(foundRelay == null) return false;
 
-        if(this.plugin.getDatabase().removeRelay(foundRelay.getRelayId())){
-            this.relaysByGroupId.values().forEach(relays -> relays.removeIf(relay -> relay.getRelayId() == foundRelay.getRelayId()));
-            this.relaysByChannelId.values().forEach(relays -> relays.removeIf(relay -> relay.getRelayId() == foundRelay.getRelayId()));
+        return this.removeRelay(foundRelay);
+    }
+
+    /**
+     * Deletes a relay from the database and stops relaying it.
+     */
+    public boolean removeRelay(Relay relay){
+        int relayId = relay.getRelayId();
+        if(this.plugin.getDatabase().removeRelay(relayId)){
+            this.relaysByGroupId.values().forEach(relays -> relays.removeIf(r -> r.getRelayId() == relayId));
+            this.relaysByChannelId.values().forEach(relays -> relays.removeIf(r -> r.getRelayId() == relayId));
             return true;
         }
 
@@ -95,6 +105,48 @@ public class RelayManager {
      */
     public Set<Relay> getGroupRelays(int groupId, RelayType type){
         return filterByType(this.relaysByGroupId.get(groupId), type);
+    }
+
+    /**
+     * Deletes every relay in the group that the given player created.
+     *
+     * @return The relays that were deleted.
+     */
+    public List<Relay> removeRelaysCreatedBy(int groupId, UUID creator){
+        List<Relay> removed = new ArrayList<>();
+        for(Relay relay : this.getAllGroupRelays(groupId)){
+            if(creator.equals(relay.getCreator()) && this.removeRelay(relay)){
+                removed.add(relay);
+            }
+        }
+        return removed;
+    }
+
+    /**
+     * Deletes every relay in the group whose creator no longer has permission to create relays for it.
+     * Relays with no recorded creator are left alone.
+     *
+     * @return The relays that were deleted.
+     */
+    public List<Relay> removeRelaysWithoutCreatePermission(Group group){
+        List<Relay> removed = new ArrayList<>();
+        for(Relay relay : this.getAllGroupRelays(group.getGroupId())){
+            UUID creator = relay.getCreator();
+            if(creator == null) continue;
+            if(NameLayerAPI.getGroupManager().hasAccess(group, creator, EvePermissionHandler.getCreateRelayPermission())) continue;
+            if(this.removeRelay(relay)){
+                removed.add(relay);
+            }
+        }
+        return removed;
+    }
+
+    /**
+     * @return All relays of every type for the given group. Never null.
+     */
+    public Set<Relay> getAllGroupRelays(int groupId){
+        Set<Relay> relays = this.relaysByGroupId.get(groupId);
+        return relays == null ? Set.of() : Set.copyOf(relays);
     }
 
     /**
@@ -224,6 +276,15 @@ public class RelayManager {
         relays.forEach(relay -> publishEmbedToDiscord(relay.getChannelId(), embed));
          */
 
+    }
+
+    /**
+     * Tells the relay's Discord channel that it has stopped relaying, and why.
+     */
+    public void announceRelayRemoved(Relay relay, String groupName, String reason){
+        String message = String.format("The %s relay for group `%s` in this channel was deleted: %s",
+            relay.getType().displayName(), groupName.replace("`", "'"), reason);
+        this.publishMessageToDiscord(relay.getChannelId(), message);
     }
 
     private @Nullable Relay findGroupRelayByChannel(int groupId, String channelId, RelayType type){

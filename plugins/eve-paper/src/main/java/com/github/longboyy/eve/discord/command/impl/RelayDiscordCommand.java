@@ -78,18 +78,25 @@ public class RelayDiscordCommand extends AuthedDiscordCommand {
         }
 
         if(event.getSubcommandName().equals("create")){
-            UUID playerUUID = DiscordSRV.getPlugin().getAccountLinkManager().getUuid(event.getUser().getId());
+            UUID playerUUID = ctx.getPlayerUUID();
             if(!NameLayerAPI.getGroupManager().hasAccess(group, playerUUID, EvePermissionHandler.getCreateRelayPermission())){
                 event.getHook().sendMessage("You do not have permission to create a relay for group " + groupName).queue();
                 logger.warning("Player " + playerUUID + " does not have permission to create a relay for group " + groupName + " (" + group.getGroupId() + ")");
                 return;
             }
 
-            if(this.plugin.getRelayManager().createRelay(group.getGroupId(), textChannel.getGuild().getId(), textChannel.getId(), type)){
+            if(this.plugin.getRelayManager().createRelay(group.getGroupId(), textChannel.getGuild().getId(), textChannel.getId(), type, playerUUID)){
                 event.getHook().sendMessage("Created a " + type.displayName() + " relay for group `" + groupName + "`").queue();
             }else{
                 event.getHook().sendMessage("Failed to create a " + type.displayName() + " relay for group `" + groupName + "` - make sure one doesn't already exist!").queue();
             }
+            return;
+        }
+
+        UUID playerUUID = ctx.getPlayerUUID();
+        if(!NameLayerAPI.getGroupManager().hasAccess(group, playerUUID, EvePermissionHandler.getDeleteRelayPermission())){
+            event.getHook().sendMessage("You do not have permission to delete a relay for group " + groupName).queue();
+            logger.warning("Player " + playerUUID + " does not have permission to delete a relay for group " + groupName + " (" + group.getGroupId() + ")");
             return;
         }
 
