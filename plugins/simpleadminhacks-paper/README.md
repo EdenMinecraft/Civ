@@ -91,6 +91,11 @@ Administrators can force revive a player where they died.
 
 Allows administrators to view and set a player's [statistics](https://minecraft.gamepedia.com/Statistics).
 
+### Playtime
+
+Allows players to view their own playtime with `/playtime`, and administrators (`simpleadmin.playtime.others`) to view
+any player's playtime, online or offline, with `/playtime <player>`.
+
 ### PortalSpawnModifier
 
 Another new BasicHack which allows control of the spawn of creatures rate from nether portals

@@ -200,6 +200,10 @@ hacks:
     enabled: true
   PlayerStatistics:
     enabled: true
+  # Allows players to view their own playtime with /playtime, and anyone with the
+  # "simpleadmin.playtime.others" permission to view any player's playtime.
+  Playtime:
+    enabled: true
   #Alters end portals to send you to a target dimension instead of just the end
   #This is a very specific hack made for CivMC, it is not recommended to enable
   #Unless you want to fully mimic their behaviour

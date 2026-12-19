@@ -103,6 +103,12 @@ commands:
     permission: simpleadminhacks.wiki
     permission-message: You don't have permission to use this command.
 permissions:
+  simpleadmin.playtime:
+    description: Gives the ability to view your own playtime
+    default: true
+  simpleadmin.playtime.others:
+    description: Gives the ability to view any player's playtime
+    default: op
   simpleadmin.*:
     description: Gives access to all SimpleAdminHacks commands
     default: op
@@ -124,6 +130,8 @@ permissions:
       simpleadmin.grantott: true
       simpleadmin.setplayercap: true
       simpleadmin.nitrous: true
+      simpleadmin.playtime: true
+      simpleadmin.playtime.others: true
     simpleadmin.hacks:
       description: Allows control of the hacks and settings which simpleadminhacks supports
       default: op
