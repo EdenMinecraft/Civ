@@ -15,6 +15,17 @@
 # Optional per gift:
 #   message:    MiniMessage text sent after redeeming
 #   permission: extra permission needed to redeem this gift
+#   enabled:    false switches the gift off, default true. Past redemptions are remembered
+#   dates:      only allow redeeming on these days, default always. One entry or a list of:
+#                 2026-12-25                 a single day
+#                 2026-12-24 to 2026-12-26   a range, including both days
+#                 12-25 or 12-24 to 12-26    the same, but every year
+#               A yearly gift can still only be redeemed once per player ever, so use a new key
+#               each year if players should get it again.
+
+# Timezone that dates start and end in, such as UTC or America/New_York. Blank uses the server's.
+timezone: ""
+
 gifts:
   starter_kit:
     message: "<green>Welcome to the server! Enjoy your starter kit."
@@ -32,3 +43,12 @@ gifts:
       #     texture: "<texture>"
       #     name: "<gold>Welcome Present"
       #     lore: "<gray>A gift for joining Eden"
+  # Date-limited example
+  # christmas_2026:
+  #   enabled: true
+  #   dates:
+  #     - 2026-12-24 to 2026-12-26
+  #   items:
+  #     cookies:
+  #       material: COOKIE
+  #       amount: 16

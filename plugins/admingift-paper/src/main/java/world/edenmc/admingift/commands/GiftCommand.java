@@ -29,9 +29,12 @@ public class GiftCommand extends BaseCommand {
     }
 
     /**
-     * @return Whether the player is allowed to and has not yet redeemed the gift
+     * @return Whether the gift is available today and the player is allowed to and has not yet redeemed it
      */
     static boolean canRedeem(AdminGift plugin, Player player, Gift gift) {
+        if (!gift.isAvailable(plugin.getGiftConfig().today())) {
+            return false;
+        }
         if (gift.permission() != null && !player.hasPermission(gift.permission())) {
             return false;
         }
@@ -61,13 +64,18 @@ public class GiftCommand extends BaseCommand {
     @Description("Redeem a gift")
     public void redeem(Player player, String key) {
         Gift gift = this.plugin.getGiftConfig().getGift(key);
-        // Hide gifts the player lacks the permission for, so their names stay secret
-        if (gift == null || (gift.permission() != null && !player.hasPermission(gift.permission()))) {
+        // Hide disabled gifts and gifts the player lacks the permission for, so their names stay secret
+        if (gift == null || !gift.enabled()
+            || (gift.permission() != null && !player.hasPermission(gift.permission()))) {
             player.sendMessage(Component.text("There is no gift called " + key + ".", NamedTextColor.RED));
             return;
         }
         if (this.plugin.getRedeemedGifts().hasRedeemed(player.getUniqueId(), gift.key())) {
             player.sendMessage(Component.text("You have already redeemed " + gift.key() + ".", NamedTextColor.RED));
+            return;
+        }
+        if (!gift.isAvailable(this.plugin.getGiftConfig().today())) {
+            player.sendMessage(Component.text(gift.key() + " can't be redeemed today.", NamedTextColor.RED));
             return;
         }
         ItemMap items = gift.copyItems();

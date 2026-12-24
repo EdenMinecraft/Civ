@@ -1,5 +1,8 @@
 package world.edenmc.admingift;
 
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -20,6 +23,7 @@ public final class GiftConfig extends ConfigParser {
     private static final Pattern VALID_KEY = Pattern.compile("[a-z0-9_-]+");
 
     private final Map<String, Gift> gifts = new LinkedHashMap<>();
+    private ZoneId timezone = ZoneId.systemDefault();
 
     public GiftConfig(AdminGift plugin) {
         super(plugin);
@@ -27,6 +31,15 @@ public final class GiftConfig extends ConfigParser {
 
     @Override
     protected boolean parseInternal(ConfigurationSection config) {
+        String zone = config.getString("timezone");
+        if (zone != null && !zone.isBlank()) {
+            try {
+                this.timezone = ZoneId.of(zone.trim());
+            } catch (DateTimeException e) {
+                this.logger.warning("Unknown timezone '" + zone + "', no gifts loaded");
+                return false;
+            }
+        }
         ConfigurationSection section = config.getConfigurationSection("gifts");
         if (section == null) {
             this.logger.warning("No gifts section in config, no gifts can be redeemed");
@@ -47,8 +60,15 @@ public final class GiftConfig extends ConfigParser {
                 this.logger.warning("Skipping gift '" + rawKey + "': it is not a section");
                 continue;
             }
+            // getBoolean would quietly fall back to enabled on a typo
+            if (giftSection.isSet("enabled") && !giftSection.isBoolean("enabled")) {
+                this.logger.warning("Skipping gift '" + rawKey + "': enabled must be true or false");
+                continue;
+            }
             ItemMap items;
+            GiftDates dates;
             try {
+                dates = GiftDates.parse(giftSection.get("dates"));
                 items = GiftItemParser.parse(giftSection.getConfigurationSection("items"));
             } catch (IllegalArgumentException e) {
                 this.logger.warning("Skipping gift '" + rawKey + "': " + e.getMessage());
@@ -59,7 +79,7 @@ public final class GiftConfig extends ConfigParser {
                 continue;
             }
             this.gifts.put(key, new Gift(key, items, giftSection.getString("message"),
-                giftSection.getString("permission")));
+                giftSection.getString("permission"), giftSection.getBoolean("enabled", true), dates));
         }
         this.logger.info("Loaded " + this.gifts.size() + " gift(s)");
         return true;
@@ -69,6 +89,14 @@ public final class GiftConfig extends ConfigParser {
     public void reset() {
         super.reset();
         this.gifts.clear();
+        this.timezone = ZoneId.systemDefault();
+    }
+
+    /**
+     * @return The current day in the configured timezone, which gift dates are compared against
+     */
+    public LocalDate today() {
+        return LocalDate.now(this.timezone);
     }
 
     @Nullable

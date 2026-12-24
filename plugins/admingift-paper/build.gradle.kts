@@ -10,4 +10,6 @@ dependencies {
     }
 
     compileOnly(project(":plugins:civmodcore-paper"))
+
+    testImplementation(libs.bundles.junit)
 }

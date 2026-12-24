@@ -7,6 +7,7 @@ import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Description;
 import co.aikar.commands.annotation.Subcommand;
 import co.aikar.commands.annotation.Syntax;
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
@@ -42,10 +43,19 @@ public class AdminGiftCommand extends BaseCommand {
             return;
         }
         sender.sendMessage(Component.text("Configured gifts:", NamedTextColor.GOLD));
+        LocalDate today = this.plugin.getGiftConfig().today();
         for (Gift gift : this.plugin.getGiftConfig().getGifts()) {
             String permission = gift.permission() == null ? "" : " (needs " + gift.permission() + ")";
+            String dates = gift.dates().isRestricted() ? " (on " + gift.dates() + ")" : "";
+            String status = "";
+            if (!gift.enabled()) {
+                status = " [disabled]";
+            } else if (!gift.isAvailable(today)) {
+                status = " [not available today]";
+            }
             sender.sendMessage(Component.text(" - " + gift.key() + ": " + gift.items().getTotalItemAmount()
-                + " item(s)" + permission, NamedTextColor.WHITE));
+                + " item(s)" + permission + dates + status,
+                gift.isAvailable(today) ? NamedTextColor.WHITE : NamedTextColor.GRAY));
         }
     }
 
